@@ -1030,12 +1030,13 @@ const SC=(()=>{
   function land(c,h){const q=chars.get(h.to);if(!q)return;hold(q);if(h.kind==="hammer"){c.ham=1;todo.push([T+.26,()=>{q.squash=1;q.dizzy=3;word(q,"뿅!",1.25);burst(q,false,8)}])}
     else{c.wave=2.4;q.shake=2.3;for(let i=0;i<5;i++)todo.push([T+i*.42,()=>word(q,"ㅋ".repeat(2+i%3),.85)])}}
   const KINDS={snow:"눈덩이",hammer:"뿅망치",tickle:"간지럼",spin:"빙글빙글"};
-  function prank(a,to,kind){const c=chars.get(a),q=chars.get(to);if(film||!c||!q||c.st==="in"||a===to||!KINDS[kind])return;hold(q);const side=px(q)>=px(c)?1:-1;
+  const can=(k,kind)=>!!KINDS[kind]&&(kind!=="hammer"||k===BOSS);
+  function prank(a,to,kind){const c=chars.get(a),q=chars.get(to);if(film||!c||!q||c.st==="in"||a===to||!can(a,kind))return;hold(q);const side=px(q)>=px(c)?1:-1;
     if(kind==="snow"){hold(c);c.dir=side;c.wave=.6;balls.push({x:px(c)+side*18*L.cs,y:py(c)-46*L.cs,to,t:0})}
     else if(kind==="spin"){hold(c);c.wave=1.2;q.spin=1;q.hop=1;word(q,"휘리릭~");puffs(q,8);todo.push([T+1.6,()=>{q.dizzy=2.5}])}
     else{c.chase={to,kind,side};c.st="walk";c.fast=true;c.hop=0}}
   let lastPk=0;const seenPk={};
-  function menu(c){const m=$("prank"),h=strip?106:112;m.innerHTML=`<b>${short(BY[c.k].n)}에게</b>${Object.entries(KINDS).map(([k,n])=>`<button data-p="${k}">${n}</button>`).join("")}<button data-p="prof" class="g">프로필</button>`;m.hidden=false;const w=Math.min(250,W-16);m.style.width=w+"px";m.style.left=cl(px(c)-w/2,8,W-w-8)+"px";m.style.top=(strip?H-h-6:cl(py(c)-98*L.cs-h-6,70,H-h-10))+"px";
+  function menu(c){const m=$("prank"),h=strip?106:112;m.innerHTML=`<b>${short(BY[c.k].n)}에게</b>${Object.entries(KINDS).filter(([k])=>can(me,k)).map(([k,n])=>`<button data-p="${k}">${n}</button>`).join("")}<button data-p="prof" class="g">프로필</button>`;m.hidden=false;const w=Math.min(250,W-16);m.style.width=w+"px";m.style.left=cl(px(c)-w/2,8,W-w-8)+"px";m.style.top=(strip?H-h-6:cl(py(c)-98*L.cs-h-6,70,H-h-10))+"px";
     m.onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;m.hidden=true;const k=b.dataset.p;if(k==="prof")return showProfile(c.k);if(Date.now()-lastPk<1300)return;lastPk=Date.now();prank(me,c.k,k);beat({pk:{to:c.k,kind:k,at:lastPk}})}}
   const go=(c,X,Y)=>{c.chase=null;c.st="walk";c.tx=cl(X,.02,.98);c.ty=cl(Y,0,1);c.fast=true;c.hop=0};
   const speak=(c,s)=>{c.say=s;c.sayD=c.sayT=3.6+Math.min(4,s.length*.07);c.wave=1.6;if(c.st!=="in"){c.st="idle";c.t=c.sayT+.3}};
@@ -1047,16 +1048,16 @@ const SC=(()=>{
     const was=first;refresh();
     for(const [id,d] of all){const k=id.slice(4),c=chars.get(k);if(!BY[k]||!d)continue;
       if(d.mv!==seenMove[k]){seenMove[k]=d.mv;if(!was&&c&&k!==me&&d.mv)go(c,+d.x||0,+d.y||0)}
-      const pk=d.pk&&d.pk.at;if(pk!==seenPk[k]){seenPk[k]=pk;if(!was&&pk&&k===BOSS&&k!==me)prank(k,d.pk.to,d.pk.kind)}
+      const pk=d.pk&&d.pk.at;if(pk!==seenPk[k]){seenPk[k]=pk;if(!was&&pk&&k!==me)prank(k,d.pk.to,d.pk.kind)}
       if(d.sayAt!==seenSay[k]){seenSay[k]=d.sayAt;if(!was&&c&&k!==me&&isSay(d.say))speak(c,d.say)}}}
   const PHR=["안녕!","큐!","두근두근","배고파요","최고!"];
   function say(s){s=s.replace(/\s+/g," ").trim().slice(0,60);if(!s||!me)return;const at=now(),c=chars.get(me);if(c&&!film)speak(c,s);const d=docs[me]||(docs[me]={here:true,at});d.log=[...(d.log||[]),{t:s,at}].slice(-8);onTalk();beat({say:s,sayAt:at})}
   const talk=()=>P.flatMap(p=>((docs[p.k]||{}).log||[]).map(m=>({k:p.k,...m}))).sort((a,b)=>a.at-b.at);
   function burst(c,heart,n=9){for(let i=0;i<n;i++)fx.push({x:px(c)+rnd(-14,14),y:py(c)-60*L.cs,vx:rnd(-26,26),vy:rnd(-52,-22),t:0,l:rnd(.9,1.6),s:rnd(.7,1.4)*(strip?.8:1),heart,c:heart?"#ff9a8b":["#ffd97a","#fff0c2","#ffb27a"][i%3]})}
   function react(k,heart){if(film)return;const c=chars.get(k);if(!c)return;c.hop=1;if(c.st!=="in"){c.st="idle";c.t=2}burst(c,heart)}
-  function hit(X,Y){let best=null,mine=null;for(const c of chars.values()){const h=94*L.cs*depth(c);if(Math.abs(X-px(c))<28*L.cs+6&&Y<py(c)+20&&Y>py(c)-h){if(c.k===me&&me===BOSS)mine=c;else if(!best||c.fy>best.fy)best=c}}return best||mine}
+  function hit(X,Y){let best=null,mine=null;for(const c of chars.values()){const h=94*L.cs*depth(c);if(Math.abs(X-px(c))<28*L.cs+6&&Y<py(c)+20&&Y>py(c)-h){if(c.k===me)mine=c;else if(!best||c.fy>best.fy)best=c}}return best||mine}
   cv.addEventListener("click",e=>{if(film)return;const open=!$("prank").hidden;$("prank").hidden=true;const r=cv.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top,c=hit(X,Y);
-    if(c&&me===BOSS&&c.k!==me&&chars.has(me)){menu(c);return}
+    if(c&&me&&c.k!==me&&chars.has(me)){menu(c);return}
     if(open)return;
     if(c){c.hop=1;burst(c,false,6);if(c.k===me)say(PHR[Math.random()*PHR.length|0]);else showProfile(c.k);return}
     const l=lambs.find(l=>Math.hypot(X-px(l),Y-py(l)+18)<30);if(l){burst(l,true,4);l.st="walk";l.tx=rnd(.05,.95);l.ty=rnd(.1,.9);l.fast=true;return}
