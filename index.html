@@ -212,6 +212,11 @@ body.locked #stBtns,body.gated #stBtns,body.film #stBtns{display:none}
 .mbox .clog p{margin:0;font-size:15.5px;color:#28325f}.mbox .clog .cday{text-align:center;font-size:12.5px;color:#56618a;margin:12px 0 8px}
 .cl{display:flex;align-items:flex-end;gap:7px;margin:0 0 9px}.cl .av{width:32px;height:32px;align-self:flex-start}.cl>div{max-width:72%}.cl small{display:block;font-size:12px;color:#4a557f;margin:0 0 2px 2px}
 .cl p{background:#fff;border-radius:4px 15px 15px 15px;padding:8px 12px;line-height:1.45;overflow-wrap:anywhere;box-shadow:0 4px 12px -8px rgba(30,40,90,.5)}.cl.my{flex-direction:row-reverse}.cl.my p{background:#ffe6b3;border-radius:15px 4px 15px 15px}.cl time{font-size:11px;color:#6a75a0;flex:none}
+
+#prank{position:absolute;z-index:4;display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;background:rgba(20,27,64,.94);border:1px solid rgba(255,226,175,.4);border-radius:16px;padding:6px;box-shadow:0 10px 30px rgba(10,14,40,.4)}
+#prank[hidden]{display:none}#prank b{font-size:13px;color:#ffe3ae;padding:0 6px}
+#prank button{border:0;border-radius:11px;background:#ffcf7d;color:#46302a;font-size:14px;font-weight:700;min-height:44px;padding:0 11px;cursor:pointer}#prank button.g{background:#3a4684;color:#fff6e4}
+#prank button:active{transform:scale(.93)}
 #cine{display:none}
 body.film{overflow:hidden}
 body.film #stage{position:fixed!important;inset:0;height:100vh;height:100dvh;z-index:12;top:0!important}
@@ -254,6 +259,7 @@ body.film #snd{top:calc(24px + env(safe-area-inset-top));right:62px;z-index:5;ba
   <canvas id="cv" role="img" aria-label="눈 내리는 밤, 여관 앞마당을 동물들이 돌아다니는 그림"></canvas>
   <div class="st-top"><p class="kick">빈 방 있습니까? 본부</p><h1>본부 레크레이션</h1></div>
   <button id="snd" aria-label="소리 켜기" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="m" d="M16 10l5 5M21 10l-5 5"/></svg></button>
+  <div id="prank" hidden></div>
   <div id="stBtns"><button id="yardBtn">마당으로</button><button id="talkBtn">수다<span data-talkn hidden></span></button></div>
   <div id="cine"></div>
   <div id="sheet"><p id="stNote" role="status"></p><div id="gate"></div><div class="lock glass" id="lock"><div id="lockPicks"></div><div id="lockOwner"></div></div></div>
@@ -700,7 +706,7 @@ function renderLockPicks(){const el=$("lockPicks");if(!el)return;
   $("rePick").onclick=()=>{picking=true;renderLockPicks()};el.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>SC.say(b.dataset.s));renderHere()}
 function renderHere(){const el=$("hereN");if(!el)return;const n=SC.names();const t=(n.length===P.length?"모두 모였어요!":`지금 ${n.length}명이 마당에 있어요`)+(OPEN?"":" 곧 시작해요");if(el.textContent!==t)el.textContent=t}
 let shown=false,yard=false;
-function goYard(v){yard=v;picking=false;document.body.classList.toggle("locked",!OPEN||yard);renderOwner();renderLockPicks();window.scrollTo(0,0);SC.layout();if(!yard)route()}
+function goYard(v){$("prank").hidden=true;yard=v;picking=false;document.body.classList.toggle("locked",!OPEN||yard);renderOwner();renderLockPicks();window.scrollTo(0,0);SC.layout();if(!yard)route()}
 $("yardBtn").onclick=()=>goYard(true);
 function applyLock(){const flash=shown&&OPEN&&document.body.classList.contains("locked");shown=true;
   const go=()=>{if(!OPEN)yard=false;document.body.classList.toggle("locked",!OPEN||yard);renderOwner();renderLockPicks();SC.layout();if(OPEN){window.scrollTo(0,0);route();if(!me)chooseMe()}};
@@ -857,7 +863,7 @@ const SC=(()=>{
   const rooms=P.map((p,i)=>({k:p.k,x:WIN[i][0],y:WIN[i][1],lit:0,seen:false}));
   const stars=Array.from({length:110},()=>({x:Math.random(),y:Math.random()**1.3,r:rnd(.5,1.5),p:rnd(0,TAU),s:rnd(.6,2.2)}));
   const snow=Array.from({length:84},()=>({x:Math.random(),y:Math.random(),r:rnd(.8,2.7),p:rnd(0,TAU)}));
-  const fx=[],smoke=[],sparks=[];
+  const fx=[],smoke=[],sparks=[],balls=[],todo=[],BOSS="hyungjin";
   const chars=new Map(),lambs=[0,1].map(i=>({lamb:true,fx:i?.82:.12,fy:rnd(.2,.8),t:rnd(1,3),st:"idle",ph:0,dir:1,hop:0}));
 
   function layout(){
@@ -952,20 +958,24 @@ const SC=(()=>{
     x.fillStyle="#fffaf0";[[-14,-22,10],[-4,-28,11],[8,-27,10],[13,-19,9],[0,-18,13],[-11,-16,9]].forEach(([a,d,r])=>{x.beginPath();x.arc(a,d,r,0,TAU);x.fill()});
     const e=c.eat?9:0;x.fillStyle="#5a4e5c";x.beginPath();x.ellipse(23,-29+e,8,9.5,.3,0,TAU);x.fill();x.beginPath();x.ellipse(15,-34+e,6,3,-.5,0,TAU);x.fill();x.fillStyle="#fffaf0";x.beginPath();x.arc(20,-38+e,6,0,TAU);x.fill();x.beginPath();x.arc(25,-30+e,1.7,0,TAU);x.fill();x.restore()}
   function drawChar(c){const p=BY[c.k],k=L.cs*depth(c)*c.sc,w=c.st==="walk"||c.st==="in",X=px(c),Y=py(c),hop=c.hop>0?Math.abs(Math.sin(c.hop*Math.PI*2))*22:0,bob=w?Math.abs(Math.sin(c.ph))*3.4:Math.sin(T*2.2+c.o)*.9;
-    x.save();x.globalAlpha=c.a;x.translate(X,Y);x.fillStyle="rgba(40,46,90,.28)";x.beginPath();x.ellipse(0,1,(21-hop*.25)*k,5.5*k,0,0,TAU);x.fill();x.scale(k,k);x.translate(0,-hop);if(c.spin>0){x.translate(0,-46);x.rotate((1-c.spin)*TAU*3*c.dir);x.translate(0,46)}
+    x.save();x.globalAlpha=c.a;x.translate(X,Y);x.fillStyle="rgba(40,46,90,.28)";x.beginPath();x.ellipse(0,1,(21-hop*.25)*k,5.5*k,0,0,TAU);x.fill();x.scale(k,k);if(c.shake>0)x.translate(Math.sin(T*55)*3.2,0);if(c.squash>0){const q=Math.min(1,c.squash*1.6);x.scale(1+.42*q,1-.52*q)}x.translate(0,-hop);if(c.spin>0){x.translate(0,-46);x.rotate((1-c.spin)*TAU*3*c.dir);x.translate(0,46)}
     const sw=w?Math.sin(c.ph)*7:0;x.fillStyle="#4a3b40";x.beginPath();x.ellipse(-7+sw*c.dir,-3-(w?Math.max(0,Math.cos(c.ph))*4:0),6.5,4.2,0,0,TAU);x.ellipse(7-sw*c.dir,-3-(w?Math.max(0,-Math.cos(c.ph))*4:0),6.5,4.2,0,0,TAU);x.fill();
     x.translate(0,-bob);const wave=c.wave>0?Math.sin(T*13)*.45:0;
     x.strokeStyle=c.dark;x.lineWidth=7.5;x.lineCap="round";x.beginPath();x.moveTo(-14,-27);x.lineTo(-20-sw*.4,-15+Math.abs(sw)*.2);x.stroke();
     x.beginPath();x.moveTo(14,-27);if(c.wave>0)x.lineTo(27+wave*9,-41);else x.lineTo(20-sw*.4,-15+Math.abs(sw)*.2);x.stroke();
     x.fillStyle=p.c;x.beginPath();x.moveTo(-13,-36);x.quadraticCurveTo(-21,-6,-16,-6);x.quadraticCurveTo(0,-1,16,-6);x.quadraticCurveTo(21,-6,13,-36);x.fill();x.fillStyle="rgba(255,255,255,.75)";for(const q of [-24,-15]){x.beginPath();x.arc(0,q,1.7,0,TAU);x.fill()}
     x.fillStyle="#fff3dc";rr(x,-15,-39,30,8,4);x.fill();x.save();x.translate(9,-33);x.rotate(.15+Math.sin(T*3+c.o)*.12+(w?-c.dir*.35:0));rr(x,-4,0,8,17,3);x.fill();x.restore();
-    x.rotate(w?Math.sin(c.ph)*.045:Math.sin(T*1.3+c.o)*.03);const bl=(T+c.o*1.7)%4.1<.14;x.drawImage(face[c.k][bl?1:0],-32,-93,64,64);x.restore();}
+    x.rotate(w?Math.sin(c.ph)*.045:Math.sin(T*1.3+c.o)*.03);const bl=(T+c.o*1.7)%4.1<.14;x.drawImage(face[c.k][bl||c.shake>0||c.squash>0?1:0],-32,-93,64,64);
+    if(c.snowy>0){x.globalAlpha=c.a*Math.min(1,c.snowy*2);x.fillStyle="#fff";for(const [a,d,r] of [[-13,-83,9],[0,-88,11],[13,-82,9],[7,-70,7],[-5,-73,5]]){x.beginPath();x.arc(a,d,r,0,TAU);x.fill()}x.fillStyle="#d3e0f5";x.beginPath();x.arc(5,-67,2.6,0,TAU);x.fill();x.globalAlpha=c.a}
+    if(c.dizzy>0)for(let i=0;i<4;i++){const a=T*6+i*TAU/4;x.fillStyle="#ffd25e";x.beginPath();for(let j=0;j<10;j++){const q=j%2?2.4:5.6,b=j*Math.PI/5;x.lineTo(Math.cos(a)*27+Math.sin(b)*q,-92+Math.sin(a)*7-Math.cos(b)*q)}x.fill()}
+    if(c.ham>0){const u=1-c.ham,a=u<.35?-1.1*(u/.35):-1.1+2.5*Math.min(1,(u-.35)/.2);x.save();x.translate(18*c.dir,-32);x.scale(c.dir,1);x.rotate(a);x.fillStyle="#ffd25e";rr(x,-2.5,-44,5,46,2);x.fill();x.fillStyle="#e5533c";rr(x,-17,-62,34,21,6);x.fill();x.fillStyle="#fff";x.fillRect(-10,-62,3,21);x.fillRect(7,-62,3,21);x.restore()}
+    x.restore();}
   function drawName(c){const p=BY[c.k],X=px(c),Y=py(c);
     const f=strip?10:11.5,n=short(p.n),mine=c.k===me;x.globalAlpha=c.a;x.font=`700 ${f}px ${F}`;const tw=x.measureText(n).width+12;x.fillStyle=mine?"#d9774a":"rgba(27,33,70,.82)";rr(x,X-tw/2,Y+5,tw,f+6,9);x.fill();x.fillStyle="#fff";x.textAlign="center";x.fillText(n,X,Y+5+f+.8);x.globalAlpha=1}
   const wrapSay=(t,max)=>{const out=[];let l="";for(const ch of t){if(l&&x.measureText(l+ch).width>max){const p=l.lastIndexOf(" ");if(p>l.length*.45){out.push(l.slice(0,p));l=l.slice(p+1)+ch}else{out.push(l);l=ch.trim()}}else l+=ch}if(l)out.push(l);return out};
   function drawBubble(c){if(!(c.sayT>0))return;const f=strip?12:14,lh=f+5;x.font=`700 ${f}px ${F}`;const ls=wrapSay(c.say,Math.min(W*.58,strip?190:230)),w=Math.max(...ls.map(l=>x.measureText(l).width))+22,h=ls.length*lh+11,X0=px(c),X=cl(X0,w/2+6,W-w/2-6),u=Math.max(0,Math.min(1,(c.sayD-c.sayT)*7,c.sayT*4)),yy=Math.max(h+4,py(c)-98*L.cs*depth(c)-6);
     x.save();x.translate(X0,yy);x.scale(u,u);x.translate(-X0,-yy);x.fillStyle="#fffaf0";x.shadowColor="rgba(10,14,40,.35)";x.shadowBlur=10;rr(x,X-w/2,yy-h,w,h,Math.min(15,h/2));x.fill();x.shadowColor="transparent";x.beginPath();x.moveTo(X0-6,yy-2);x.lineTo(X0,yy+7);x.lineTo(X0+6,yy-2);x.fill();x.fillStyle="#28325f";x.textAlign="center";ls.forEach((l,i)=>x.fillText(l,X,yy-h+5.5+(i+.5)*lh+f*.36));x.restore()}
-  function drawFx(){for(const p of fx){x.save();x.globalAlpha=1-p.t/p.l;x.translate(p.x,p.y);x.scale(p.s,p.s);x.fillStyle=p.c;x.beginPath();if(p.heart){x.moveTo(0,5);x.bezierCurveTo(-10,-2,-5,-9,0,-4);x.bezierCurveTo(5,-9,10,-2,0,5)}else for(let i=0;i<8;i++){const q=i%2?1.8:6.5,a=i*Math.PI/4+p.t;x.lineTo(Math.sin(a)*q,Math.cos(a)*q)}x.fill();x.restore()}}
+  function drawFx(){for(const p of fx){x.save();x.globalAlpha=1-p.t/p.l;x.translate(p.x,p.y);x.scale(p.s,p.s);x.fillStyle=p.c;if(p.txt){x.font="700 22px 'Gowun Batang',serif";x.textAlign="center";x.lineWidth=5;x.lineJoin="round";x.strokeStyle="#28325f";x.strokeText(p.txt,0,0);x.fillText(p.txt,0,0);x.restore();continue}x.beginPath();if(p.puff)x.arc(0,0,4,0,TAU);else if(p.heart){x.moveTo(0,5);x.bezierCurveTo(-10,-2,-5,-9,0,-4);x.bezierCurveTo(5,-9,10,-2,0,5)}else for(let i=0;i<8;i++){const q=i%2?1.8:6.5,a=i*Math.PI/4+p.t;x.lineTo(Math.sin(a)*q,Math.cos(a)*q)}x.fill();x.restore()}}
   function drawSnow(){x.fillStyle="#fff";const n=strip?38:snow.length;for(let i=0;i<n;i++){const s=snow[i];x.globalAlpha=.3+s.r*.2;x.beginPath();x.arc(((s.x+Math.sin(T*.5+s.p)*.018+1)%1)*W,s.y*(film?H:L.bot+20),s.r*(strip?.75:1),0,TAU);x.fill()}x.globalAlpha=1}
 
   function pick(c){const u=Math.random();
@@ -976,9 +986,11 @@ const SC=(()=>{
     else{c.tx=cl(rnd(-.02,1.02),.02,.98);c.ty=rnd(.05,1)}}
   function move(c,dt){
     c.t-=dt;if(c.hop>0)c.hop=Math.max(0,c.hop-dt*1.1);if(c.wave>0)c.wave-=dt;if(c.spin>0)c.spin=Math.max(0,c.spin-dt*.6);if(c.sayT>0)c.sayT-=dt;
-    if(c.st==="walk"||c.st==="in"){const wx=L.x1-L.x0,wy=(L.bot-L.gy)*1.6,dx=(c.tx-c.fx)*wx,dy=(c.ty-c.fy)*wy,d=Math.hypot(dx,dy),v=(c.lamb?22:36)*L.cs*(c.fast?2.1:1);
-      if(d<3){if(c.st==="in"){c.gone=true;return}c.st="idle";c.t=c.fast?9:rnd(1.4,4.5);c.fast=false;c.eat=c.lamb&&Math.random()<.6}
-      else{const m=Math.min(d,v*dt);c.fx+=dx/d*m/wx;c.fy+=dy/d*m/wy;if(Math.abs(dx)>2)c.dir=dx>0?1:-1;c.ph+=dt*(c.fast?14:8.5);c.eat=false}}
+    if(c.chase&&c.st==="walk"){const q=chars.get(c.chase.to);if(!q){c.chase=null;c.st="idle";c.t=1}else{c.tx=cl(q.fx-c.chase.side*48*L.cs/(L.x1-L.x0),0,1);c.ty=q.fy+.01}}
+    for(const k of ["squash","ham","shake","dizzy","snowy"])if(c[k]>0)c[k]=Math.max(0,c[k]-dt*(k==="squash"?1.1:k==="ham"?2:1));
+    if(c.st==="walk"||c.st==="in"){const wx=L.x1-L.x0,wy=(L.bot-L.gy)*1.6,dx=(c.tx-c.fx)*wx,dy=(c.ty-c.fy)*wy,d=Math.hypot(dx,dy),v=(c.lamb?22:36)*L.cs*(c.fast?(c.k===BOSS?5:2.1):1);
+      if(d<(c.chase?12:c.fast&&c.k===BOSS?7:3)){if(c.chase){const h=c.chase;c.chase=null;c.st="idle";c.fast=false;c.t=3;c.dir=h.side;land(c,h);return}if(c.st==="in"){c.gone=true;return}c.st="idle";c.t=c.fast?9:rnd(1.4,4.5);c.fast=false;c.eat=c.lamb&&Math.random()<.6}
+      else{const m=Math.min(d,v*dt);c.fx+=dx/d*m/wx;c.fy+=dy/d*m/wy;if(Math.abs(dx)>2)c.dir=dx>0?1:-1;c.ph+=dt*(c.fast?(c.k===BOSS?26:14):8.5);if(c.fast&&c.k===BOSS&&Math.random()<dt*26)fx.push({x:px(c)-c.dir*12,y:py(c)-3,vx:-c.dir*rnd(10,50),vy:rnd(-26,-6),t:0,l:rnd(.35,.7),s:rnd(.7,1.5),puff:1,c:"#ffffff"});c.eat=false}}
     else if(c.t<=0)pick(c)}
   function step(dt){
     T+=dt;let dr=0;
@@ -988,6 +1000,8 @@ const SC=(()=>{
     if(Math.random()<dt*2.4)smoke.push({x:0,y:0,t:0,l:4});adv(smoke,p=>{p.y+=dt*15;p.x+=dt*(4+Math.sin(T+p.y*.1)*4)});
     if(Math.random()<dt*6)sparks.push({x:rnd(-7,7),y:16,t:0,l:rnd(.7,1.5)});adv(sparks,p=>{p.y+=dt*34;p.x+=Math.sin(T*6+p.l*9)*dt*14});
     adv(fx,p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=dt*22});
+    for(let i=todo.length;i--;)if(todo[i][0]<=T)todo.splice(i,1)[0][1]();
+    for(let i=balls.length;i--;){const o=balls[i],q=chars.get(o.to);o.t+=dt/.55;if(!q){balls.splice(i,1);continue}if(o.t>=1){balls.splice(i,1);splat(q,o)}}
     lambs.forEach(c=>move(c,dt));
     for(const c of chars.values()){move(c,dt);const nd=Math.abs(px(c)-L.ix)<34*L.s&&c.fy<.12;if((c.age+=dt)<1.4||c.st==="in"&&nd)dr=1;c.a=cl(c.a+(c.st==="in"&&nd?-dt*1.6:dt*2.4),0,1);c.sc=cl(.72+c.a*.28,0,1);if(c.gone)chars.delete(c.k)}
     const a=[...chars.values()].filter(c=>c.age>2);for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const dx=px(a[i])-px(a[j]),dy=(py(a[i])-py(a[j]))*1.8,d=Math.hypot(dx,dy),m=62*L.cs;if(d<m){const q=(m-d)*dt*2.6/(L.x1-L.x0)*(dx>=0?1:-1);a[i].fx=cl(a[i].fx+q,.02,.98);a[j].fx=cl(a[j].fx-q,.02,.98)}}
@@ -996,7 +1010,7 @@ const SC=(()=>{
     for(const r of rooms){r.asleep=!film&&r.seen&&!chars.has(r.k);r.lit+=(((film?film.lit.has(r.k):r.seen||chars.has(r.k))?1:0)-r.lit)*Math.min(1,dt*1.8)}}
   function draw(){const vy=(L.bot+40)*.56,ox=cl(W/2-cx0*cz,W*(1-cz),0),oy=cl(vy-cy0*cz,H*(1-cz),0);if(cz>1.002)x.setTransform(D*cz,0,0,D*cz,D*ox,D*oy);else x.setTransform(D,0,0,D,0,0);x.drawImage(bg,0,0,bg.width/D,bg.height/D);drawSky();drawInn();drawLights();
     const it=[...lambs,...chars.values()].map(c=>[py(c),()=>c.lamb?drawLamb(c):drawChar(c)]);it.push([L.fire.y,drawFire]);it.sort((p,q)=>p[0]-q[0]).forEach(i=>i[1]());
-    [...chars.values()].sort((p,q)=>p.fy-q.fy).forEach(drawName);for(const c of chars.values())drawBubble(c);drawFx();x.setTransform(D,0,0,D,0,0);drawSnow()}
+    [...chars.values()].sort((p,q)=>p.fy-q.fy).forEach(drawName);for(const c of chars.values())drawBubble(c);for(const o of balls){const q=chars.get(o.to);if(!q)continue;const X=o.x+(px(q)-o.x)*o.t,Y=o.y+(py(q)-62*L.cs-o.y)*o.t-Math.sin(o.t*Math.PI)*46*L.cs;x.fillStyle="#fff";x.beginPath();x.arc(X,Y,8.5*L.cs+1,0,TAU);x.fill();x.fillStyle="#cfdcf3";x.beginPath();x.arc(X+2,Y+3,3.6*L.cs,0,TAU);x.fill()}drawFx();x.setTransform(D,0,0,D,0,0);drawSnow()}
   function frame(t){requestAnimationFrame(frame);if(document.hidden||!W)return;const gap=strip?30:14;if(t-last<gap)return;const dt=Math.min(.06,(t-last)/1000)*(calm?.35:1);last=t;step(dt);draw()}
 
   /* 누가 와 있는지: tmi/here이름 문서에 '방금 있었음'을 남긴다 */
@@ -1009,24 +1023,41 @@ const SC=(()=>{
     for(const p of P){const d=docs[p.k],on=p.k===me||!!(d&&d.here&&t-d.at<130000);rooms.find(r=>r.k===p.k).seen=on||!!(d&&d.here);const c=chars.get(p.k);
       if(on&&!c)add(p.k,first);else if(on&&c&&c.st==="in"){c.st="idle";c.t=0}else if(!on&&c&&c.st!=="in"){c.st="in";c.tx=cl((L.ix-L.x0)/(L.x1-L.x0),.02,.98);c.ty=0;c.fast=false}}
     first=false;if(typeof renderHere==="function")renderHere()}
-  const go=(c,X,Y)=>{c.st="walk";c.tx=cl(X,.02,.98);c.ty=cl(Y,0,1);c.fast=true;c.hop=0};
+  const word=(c,t,s=1)=>fx.push({x:cl(px(c),40,W-40),y:py(c)-104*L.cs*depth(c),vx:0,vy:-24,t:0,l:1.15,s:s*(strip?.8:1.15),txt:t,c:"#ffe9b0"});
+  const puffs=(c,n)=>{for(let i=0;i<n;i++)fx.push({x:px(c)+rnd(-8,8),y:py(c)-64*L.cs,vx:rnd(-70,70),vy:rnd(-70,10),t:0,l:rnd(.4,.9),s:rnd(.6,1.5)*(strip?.7:1),puff:1,c:"#ffffff"})};
+  const hold=c=>{c.sayT=0;if(c.st!=="in"){c.st="idle";c.t=4;c.fast=false;c.chase=null}};
+  function splat(q,o){hold(q);q.snowy=3;q.shake=.35;puffs(q,16);word(q,"퍽!")}
+  function land(c,h){const q=chars.get(h.to);if(!q)return;hold(q);if(h.kind==="hammer"){c.ham=1;todo.push([T+.26,()=>{q.squash=1;q.dizzy=3;word(q,"뿅!",1.25);burst(q,false,8)}])}
+    else{c.wave=2.4;q.shake=2.3;for(let i=0;i<5;i++)todo.push([T+i*.42,()=>word(q,"ㅋ".repeat(2+i%3),.85)])}}
+  const KINDS={snow:"눈덩이",hammer:"뿅망치",tickle:"간지럼",spin:"빙글빙글"};
+  function prank(a,to,kind){const c=chars.get(a),q=chars.get(to);if(film||!c||!q||c.st==="in"||a===to||!KINDS[kind])return;hold(q);const side=px(q)>=px(c)?1:-1;
+    if(kind==="snow"){hold(c);c.dir=side;c.wave=.6;balls.push({x:px(c)+side*18*L.cs,y:py(c)-46*L.cs,to,t:0})}
+    else if(kind==="spin"){hold(c);c.wave=1.2;q.spin=1;q.hop=1;word(q,"휘리릭~");puffs(q,8);todo.push([T+1.6,()=>{q.dizzy=2.5}])}
+    else{c.chase={to,kind,side};c.st="walk";c.fast=true;c.hop=0}}
+  let lastPk=0;const seenPk={};
+  function menu(c){const m=$("prank"),h=strip?106:112;m.innerHTML=`<b>${short(BY[c.k].n)}에게</b>${Object.entries(KINDS).map(([k,n])=>`<button data-p="${k}">${n}</button>`).join("")}<button data-p="prof" class="g">프로필</button>`;m.hidden=false;const w=Math.min(250,W-16);m.style.width=w+"px";m.style.left=cl(px(c)-w/2,8,W-w-8)+"px";m.style.top=(strip?H-h-6:cl(py(c)-98*L.cs-h-6,70,H-h-10))+"px";
+    m.onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;m.hidden=true;const k=b.dataset.p;if(k==="prof")return showProfile(c.k);if(Date.now()-lastPk<1300)return;lastPk=Date.now();prank(me,c.k,k);beat({pk:{to:c.k,kind:k,at:lastPk}})}}
+  const go=(c,X,Y)=>{c.chase=null;c.st="walk";c.tx=cl(X,.02,.98);c.ty=cl(Y,0,1);c.fast=true;c.hop=0};
   const speak=(c,s)=>{c.say=s;c.sayD=c.sayT=3.6+Math.min(4,s.length*.07);c.wave=1.6;if(c.st!=="in"){c.st="idle";c.t=c.sayT+.3}};
   const isSay=s=>typeof s==="string"&&s.length>0&&s.length<=60,logOf=d=>(Array.isArray(d.log)?d.log:isSay(d.say)?[{t:d.say,at:d.sayAt}]:[]).filter(m=>m&&isSay(m.t)&&+m.at).slice(-8).map(m=>({t:m.t,at:+m.at}));
   function sync(all){for(const k in docs)delete docs[k];
     for(const [id,d] of all){const k=id.slice(4);if(!BY[k]||!d)continue;docs[k]={here:d.here===true,at:+d.at||0,log:logOf(d)}}
     onTalk();
-    if(film){for(const [id,d] of all){const k=id.slice(4);if(d){seenMove[k]=d.mv;seenSay[k]=d.sayAt}}return}
+    if(film){for(const [id,d] of all){const k=id.slice(4);if(d){seenPk[k]=d.pk&&d.pk.at;seenMove[k]=d.mv;seenSay[k]=d.sayAt}}return}
     const was=first;refresh();
     for(const [id,d] of all){const k=id.slice(4),c=chars.get(k);if(!BY[k]||!d)continue;
       if(d.mv!==seenMove[k]){seenMove[k]=d.mv;if(!was&&c&&k!==me&&d.mv)go(c,+d.x||0,+d.y||0)}
+      const pk=d.pk&&d.pk.at;if(pk!==seenPk[k]){seenPk[k]=pk;if(!was&&pk&&k===BOSS&&k!==me)prank(k,d.pk.to,d.pk.kind)}
       if(d.sayAt!==seenSay[k]){seenSay[k]=d.sayAt;if(!was&&c&&k!==me&&isSay(d.say))speak(c,d.say)}}}
   const PHR=["안녕!","큐!","두근두근","배고파요","최고!"];
   function say(s){s=s.replace(/\s+/g," ").trim().slice(0,60);if(!s||!me)return;const at=now(),c=chars.get(me);if(c&&!film)speak(c,s);const d=docs[me]||(docs[me]={here:true,at});d.log=[...(d.log||[]),{t:s,at}].slice(-8);onTalk();beat({say:s,sayAt:at})}
   const talk=()=>P.flatMap(p=>((docs[p.k]||{}).log||[]).map(m=>({k:p.k,...m}))).sort((a,b)=>a.at-b.at);
   function burst(c,heart,n=9){for(let i=0;i<n;i++)fx.push({x:px(c)+rnd(-14,14),y:py(c)-60*L.cs,vx:rnd(-26,26),vy:rnd(-52,-22),t:0,l:rnd(.9,1.6),s:rnd(.7,1.4)*(strip?.8:1),heart,c:heart?"#ff9a8b":["#ffd97a","#fff0c2","#ffb27a"][i%3]})}
   function react(k,heart){if(film)return;const c=chars.get(k);if(!c)return;c.hop=1;if(c.st!=="in"){c.st="idle";c.t=2}burst(c,heart)}
-  function hit(X,Y){let best=null;for(const c of chars.values()){const h=94*L.cs*depth(c);if(Math.abs(X-px(c))<28*L.cs+6&&Y<py(c)+20&&Y>py(c)-h&&(!best||c.fy>best.fy))best=c}return best}
-  cv.addEventListener("click",e=>{if(film)return;const r=cv.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top,c=hit(X,Y);
+  function hit(X,Y){let best=null,mine=null;for(const c of chars.values()){const h=94*L.cs*depth(c);if(Math.abs(X-px(c))<28*L.cs+6&&Y<py(c)+20&&Y>py(c)-h){if(c.k===me&&me===BOSS)mine=c;else if(!best||c.fy>best.fy)best=c}}return best||mine}
+  cv.addEventListener("click",e=>{if(film)return;const open=!$("prank").hidden;$("prank").hidden=true;const r=cv.getBoundingClientRect(),X=e.clientX-r.left,Y=e.clientY-r.top,c=hit(X,Y);
+    if(c&&me===BOSS&&c.k!==me&&chars.has(me)){menu(c);return}
+    if(open)return;
     if(c){c.hop=1;burst(c,false,6);if(c.k===me)say(PHR[Math.random()*PHR.length|0]);else showProfile(c.k);return}
     const l=lambs.find(l=>Math.hypot(X-px(l),Y-py(l)+18)<30);if(l){burst(l,true,4);l.st="walk";l.tx=rnd(.05,.95);l.ty=rnd(.1,.9);l.fast=true;return}
     const q=rooms.find(q=>Math.hypot(X-(L.ix+q.x*L.s),Y-(L.gy+q.y*L.s))<Math.max(18,24*L.s));if(q){showProfile(q.k);return}
@@ -1037,7 +1068,7 @@ const SC=(()=>{
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-lastBeat>20000)beat()});
   requestAnimationFrame(frame);
   const put=(k,i,n)=>{const c=add(k,true);c.fx=c.hx=n<2?.5:.12+.76*i/(n-1);c.fy=c.hy=n<2?.55:i%2?.72:.28;c.t=rnd(1,4);c.a=0;return c};
-  const FM={film(v){film=v?{lit:new Set(),star:1}:null;chars.clear();fx.length=0;camK=null;cz=1;first=true;layout();if(!v)refresh()},
+  const FM={film(v){$("prank").hidden=true;balls.length=todo.length=0;film=v?{lit:new Set(),star:1}:null;chars.clear();fx.length=0;camK=null;cz=1;first=true;layout();if(!v)refresh()},
     scene(o){film={lit:new Set(o.lit),star:o.star||1,solo:o.solo};chars.clear();fx.length=0;o.cast.forEach((k,i)=>put(k,i,o.cast.length))},
     cam(k){camK=k},star(v){film.star=v},light(k){film.lit.add(k);const q=rooms.find(q=>q.k===k),X=L.ix+q.x*L.s,Y=L.gy+q.y*L.s;for(let i=0;i<7;i++)fx.push({x:X,y:Y,vx:rnd(-30,30),vy:rnd(-40,-8),t:0,l:rnd(.7,1.3),s:rnd(.6,1.1),c:"#ffe3a0"})},
     enter(k){if(chars.has(k))return;film.lit.add(k);const n=chars.size,c=add(k,false),i=P.findIndex(p=>p.k===k);c.hx=c.tx=.1+.8*i/6;c.hy=c.ty=i%2?.8:.4;c.fast=true},
