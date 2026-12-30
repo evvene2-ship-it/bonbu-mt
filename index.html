@@ -199,6 +199,18 @@ body.locked .wrap,body.gated .wrap{display:none}
 #flash{position:fixed;inset:0;z-index:15;pointer-events:none;opacity:0;background:radial-gradient(circle at 70% 24%,#fff 0,#ffeec4 38%,#dde3f1 100%)}
 #flash.go{animation:fl 1.5s ease both}@keyframes fl{0%{opacity:0}35%,50%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#flash.go{animation:none!important}}
+
+.sayf{display:flex;gap:7px;margin-top:10px}.sayf input{flex:1;min-width:0;min-height:46px;border:1px solid #bcc6df;border-radius:14px;background:#fcfdff;color:#28325f;font-size:16px;padding:8px 13px}
+.sayf input:focus{outline:2px solid #ffd27a;outline-offset:1px}.sayf button{flex:none;border:0;border-radius:14px;background:#ffcf7d;color:#46302a;font-weight:700;font-size:15px;padding:0 15px;cursor:pointer}
+.tlink{border:0;background:none;color:#ffe3ae;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 10px;cursor:pointer}
+[data-talkn]{display:inline-block;min-width:19px;border-radius:999px;background:#c2492a;color:#fff;font-size:11.5px;font-weight:700;line-height:19px;padding:0 5px;margin-left:5px;text-align:center;text-decoration:none}[data-talkn][hidden]{display:none}
+#talkBtn{position:absolute;left:10px;bottom:8px;min-height:44px;border:1px solid rgba(255,227,174,.5);border-radius:999px;background:rgba(24,32,74,.9);color:#ffe9c4;font-size:14px;font-weight:700;padding:0 15px;cursor:pointer;z-index:2}
+#talkBtn:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+body.locked #talkBtn,body.gated #talkBtn,body.film #talkBtn{display:none}
+.clog{height:min(46vh,360px);overflow:auto;text-align:left;margin:12px 0 0;padding:4px 2px;overscroll-behavior:contain}
+.mbox .clog p{margin:0;font-size:15.5px;color:#28325f}.mbox .clog .cday{text-align:center;font-size:12.5px;color:#56618a;margin:12px 0 8px}
+.cl{display:flex;align-items:flex-end;gap:7px;margin:0 0 9px}.cl .av{width:32px;height:32px;align-self:flex-start}.cl>div{max-width:72%}.cl small{display:block;font-size:12px;color:#4a557f;margin:0 0 2px 2px}
+.cl p{background:#fff;border-radius:4px 15px 15px 15px;padding:8px 12px;line-height:1.45;overflow-wrap:anywhere;box-shadow:0 4px 12px -8px rgba(30,40,90,.5)}.cl.my{flex-direction:row-reverse}.cl.my p{background:#ffe6b3;border-radius:15px 4px 15px 15px}.cl time{font-size:11px;color:#6a75a0;flex:none}
 #cine{display:none}
 body.film{overflow:hidden}
 body.film #stage{position:fixed!important;inset:0;height:100vh;height:100dvh;z-index:12;top:0!important}
@@ -241,6 +253,7 @@ body.film #snd{top:calc(24px + env(safe-area-inset-top));right:62px;z-index:5;ba
   <canvas id="cv" role="img" aria-label="눈 내리는 밤, 여관 앞마당을 동물들이 돌아다니는 그림"></canvas>
   <div class="st-top"><p class="kick">빈 방 있습니까? 본부</p><h1>본부 레크레이션</h1></div>
   <button id="snd" aria-label="소리 켜기" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="m" d="M16 10l5 5M21 10l-5 5"/></svg></button>
+  <button id="talkBtn">수다<span data-talkn hidden></span></button>
   <div id="cine"></div>
   <div id="sheet"><p id="stNote" role="status"></p><div id="gate"></div><div class="lock glass" id="lock"><div id="lockPicks"></div><div id="lockOwner"></div></div></div>
 </div><div id="flash"></div>
@@ -682,7 +695,7 @@ function renderLockPicks(){const el=$("lockPicks");if(!el)return;
   if(!me||picking){el.innerHTML=`<h2>나는 누구인가요?</h2><div class="lpk">${P.map(p=>`<button data-k="${p.k}" class="${p.k===me?"sel":""}">${av(p)}<span>${short(p.n)}</span></button>`).join("")}</div>`;
     el.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{setMe(b.dataset.k);renderLockPicks()});return}
   const p=BY[me];el.innerHTML=`<div class="meRow">${av(p)}<div><b>${short(p.n)}님, 반가워요!</b><small>${esc(p.nk)}</small></div><button id="rePick">바꾸기</button></div>
-    <div class="phr">${SC.PHR.map(t=>`<button data-s="${t}">${t}</button>`).join("")}</div><p class="hereN" id="hereN" role="status"></p><p class="tip">눈길을 누르면 내 캐릭터가 걸어가요</p>`;
+    <div class="phr">${SC.PHR.map(t=>`<button data-s="${t}">${t}</button>`).join("")}</div>${sayForm("lform")}<p class="hereN" id="hereN" role="status"></p><p class="tip">눈길을 누르면 내 캐릭터가 걸어가요</p><button class="tlink" id="ltalk2">지난 수다 보기<span data-talkn hidden></span></button>`;bindSay("lform");$("ltalk2").onclick=openTalk;onTalk();
   $("rePick").onclick=()=>{picking=true;renderLockPicks()};el.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>SC.say(b.dataset.s));renderHere()}
 function renderHere(){const el=$("hereN");if(!el)return;const n=SC.names();const t=n.length===P.length?"모두 모였어요! 곧 시작해요":`지금 ${n.length}명이 마당에 있어요 · 곧 시작해요`;if(el.textContent!==t)el.textContent=t}
 let shown=false;
@@ -946,7 +959,9 @@ const SC=(()=>{
     x.rotate(w?Math.sin(c.ph)*.045:Math.sin(T*1.3+c.o)*.03);const bl=(T+c.o*1.7)%4.1<.14;x.drawImage(face[c.k][bl?1:0],-32,-93,64,64);x.restore();}
   function drawName(c){const p=BY[c.k],X=px(c),Y=py(c);
     const f=strip?10:11.5,n=short(p.n),mine=c.k===me;x.globalAlpha=c.a;x.font=`700 ${f}px ${F}`;const tw=x.measureText(n).width+12;x.fillStyle=mine?"#d9774a":"rgba(27,33,70,.82)";rr(x,X-tw/2,Y+5,tw,f+6,9);x.fill();x.fillStyle="#fff";x.textAlign="center";x.fillText(n,X,Y+5+f+.8);x.globalAlpha=1}
-  function drawBubble(c){if(!(c.sayT>0))return;const f=strip?12:14,X0=px(c),Y=py(c)-(98*L.cs*depth(c))-6;x.font=`700 ${f}px ${F}`;const w=x.measureText(c.say).width+22,X=cl(X0,w/2+6,W-w/2-6),h=f+15,u=Math.min(1,(3.6-c.sayT)*7,c.sayT*4),yy=Math.max(h+4,Y);x.save();x.translate(X0,yy);x.scale(u,u);x.translate(-X0,-yy);x.fillStyle="#fffaf0";x.shadowColor="rgba(10,14,40,.35)";x.shadowBlur=10;rr(x,X-w/2,yy-h,w,h,h/2);x.fill();x.shadowColor="transparent";x.beginPath();x.moveTo(X0-6,yy-2);x.lineTo(X0,yy+7);x.lineTo(X0+6,yy-2);x.fill();x.fillStyle="#3b3340";x.textAlign="center";x.fillText(c.say,X,yy-h/2+f*.36);x.restore()}
+  const wrapSay=(t,max)=>{const out=[];let l="";for(const ch of t){if(l&&x.measureText(l+ch).width>max){const p=l.lastIndexOf(" ");if(p>l.length*.45){out.push(l.slice(0,p));l=l.slice(p+1)+ch}else{out.push(l);l=ch.trim()}}else l+=ch}if(l)out.push(l);return out};
+  function drawBubble(c){if(!(c.sayT>0))return;const f=strip?12:14,lh=f+5;x.font=`700 ${f}px ${F}`;const ls=wrapSay(c.say,Math.min(W*.58,strip?190:230)),w=Math.max(...ls.map(l=>x.measureText(l).width))+22,h=ls.length*lh+11,X0=px(c),X=cl(X0,w/2+6,W-w/2-6),u=Math.max(0,Math.min(1,(c.sayD-c.sayT)*7,c.sayT*4)),yy=Math.max(h+4,py(c)-98*L.cs*depth(c)-6);
+    x.save();x.translate(X0,yy);x.scale(u,u);x.translate(-X0,-yy);x.fillStyle="#fffaf0";x.shadowColor="rgba(10,14,40,.35)";x.shadowBlur=10;rr(x,X-w/2,yy-h,w,h,Math.min(15,h/2));x.fill();x.shadowColor="transparent";x.beginPath();x.moveTo(X0-6,yy-2);x.lineTo(X0,yy+7);x.lineTo(X0+6,yy-2);x.fill();x.fillStyle="#28325f";x.textAlign="center";ls.forEach((l,i)=>x.fillText(l,X,yy-h+5.5+(i+.5)*lh+f*.36));x.restore()}
   function drawFx(){for(const p of fx){x.save();x.globalAlpha=1-p.t/p.l;x.translate(p.x,p.y);x.scale(p.s,p.s);x.fillStyle=p.c;x.beginPath();if(p.heart){x.moveTo(0,5);x.bezierCurveTo(-10,-2,-5,-9,0,-4);x.bezierCurveTo(5,-9,10,-2,0,5)}else for(let i=0;i<8;i++){const q=i%2?1.8:6.5,a=i*Math.PI/4+p.t;x.lineTo(Math.sin(a)*q,Math.cos(a)*q)}x.fill();x.restore()}}
   function drawSnow(){x.fillStyle="#fff";const n=strip?38:snow.length;for(let i=0;i<n;i++){const s=snow[i];x.globalAlpha=.3+s.r*.2;x.beginPath();x.arc(((s.x+Math.sin(T*.5+s.p)*.018+1)%1)*W,s.y*(film?H:L.bot+20),s.r*(strip?.75:1),0,TAU);x.fill()}x.globalAlpha=1}
 
@@ -984,7 +999,7 @@ const SC=(()=>{
   /* 누가 와 있는지: tmi/here이름 문서에 '방금 있었음'을 남긴다 */
   let my={},pend=false,lastBeat=0,first=true;const seenMove={},seenSay={},docs={};
   async function beat(more){if(more)Object.assign(my,more);if(!db||!me||pend)return;pend=true;const wait=Math.max(0,1200-(Date.now()-lastBeat));if(wait)await new Promise(r=>setTimeout(r,wait));lastBeat=Date.now();const k=me;pend=false;
-    try{await db.doc("tmi/here"+k).set({...my,here:true,at:now()})}catch(_){}}
+    try{await db.doc("tmi/here"+k).set({...my,log:(docs[k]&&docs[k].log)||[],here:true,at:now()})}catch(_){}}
   function add(k,quick){const c={k,fx:quick?rnd(.06,.94):cl((L.ix-L.x0)/(L.x1-L.x0),.02,.98),fy:quick?rnd(.1,1):0,t:quick?rnd(.3,3):0,st:"idle",dir:1,ph:0,hop:0,wave:0,spin:0,o:rnd(0,9),a:0,sc:1,age:quick?9:0,dark:mixHex(BY[k].c,"#2c2438",.72)};
     if(!quick){c.st="walk";c.tx=rnd(.1,.9);c.ty=rnd(.4,1)}chars.set(k,c);return c}
   function refresh(){if(!L.gy||film)return;const t=now();
@@ -992,16 +1007,19 @@ const SC=(()=>{
       if(on&&!c)add(p.k,first);else if(on&&c&&c.st==="in"){c.st="idle";c.t=0}else if(!on&&c&&c.st!=="in"){c.st="in";c.tx=cl((L.ix-L.x0)/(L.x1-L.x0),.02,.98);c.ty=0;c.fast=false}}
     first=false;if(typeof renderHere==="function")renderHere()}
   const go=(c,X,Y)=>{c.st="walk";c.tx=cl(X,.02,.98);c.ty=cl(Y,0,1);c.fast=true;c.hop=0};
-  const speak=(c,s)=>{c.say=s;c.sayT=3.6;c.wave=1.6;if(c.st!=="in"){c.st="idle";c.t=3.8}};
+  const speak=(c,s)=>{c.say=s;c.sayD=c.sayT=3.6+Math.min(4,s.length*.07);c.wave=1.6;if(c.st!=="in"){c.st="idle";c.t=c.sayT+.3}};
+  const isSay=s=>typeof s==="string"&&s.length>0&&s.length<=60,logOf=d=>(Array.isArray(d.log)?d.log:isSay(d.say)?[{t:d.say,at:d.sayAt}]:[]).filter(m=>m&&isSay(m.t)&&+m.at).slice(-8).map(m=>({t:m.t,at:+m.at}));
   function sync(all){for(const k in docs)delete docs[k];
-    for(const [id,d] of all){const k=id.slice(4);if(!BY[k]||!d)continue;docs[k]={here:d.here===true,at:+d.at||0}}
+    for(const [id,d] of all){const k=id.slice(4);if(!BY[k]||!d)continue;docs[k]={here:d.here===true,at:+d.at||0,log:logOf(d)}}
+    onTalk();
     if(film){for(const [id,d] of all){const k=id.slice(4);if(d){seenMove[k]=d.mv;seenSay[k]=d.sayAt}}return}
     const was=first;refresh();
     for(const [id,d] of all){const k=id.slice(4),c=chars.get(k);if(!BY[k]||!d)continue;
       if(d.mv!==seenMove[k]){seenMove[k]=d.mv;if(!was&&c&&k!==me&&d.mv)go(c,+d.x||0,+d.y||0)}
-      if(d.sayAt!==seenSay[k]){seenSay[k]=d.sayAt;if(!was&&c&&k!==me&&PHR.includes(d.say))speak(c,d.say)}}}
+      if(d.sayAt!==seenSay[k]){seenSay[k]=d.sayAt;if(!was&&c&&k!==me&&isSay(d.say))speak(c,d.say)}}}
   const PHR=["안녕!","큐!","두근두근","배고파요","최고!"];
-  function say(s){const c=chars.get(me);if(!c)return;speak(c,s);beat({say:s,sayAt:Date.now()})}
+  function say(s){s=s.replace(/\s+/g," ").trim().slice(0,60);if(!s||!me)return;const at=now(),c=chars.get(me);if(c&&!film)speak(c,s);const d=docs[me]||(docs[me]={here:true,at});d.log=[...(d.log||[]),{t:s,at}].slice(-8);onTalk();beat({say:s,sayAt:at})}
+  const talk=()=>P.flatMap(p=>((docs[p.k]||{}).log||[]).map(m=>({k:p.k,...m}))).sort((a,b)=>a.at-b.at);
   function burst(c,heart,n=9){for(let i=0;i<n;i++)fx.push({x:px(c)+rnd(-14,14),y:py(c)-60*L.cs,vx:rnd(-26,26),vy:rnd(-52,-22),t:0,l:rnd(.9,1.6),s:rnd(.7,1.4)*(strip?.8:1),heart,c:heart?"#ff9a8b":["#ffd97a","#fff0c2","#ffb27a"][i%3]})}
   function react(k,heart){if(film)return;const c=chars.get(k);if(!c)return;c.hop=1;if(c.st!=="in"){c.st="idle";c.t=2}burst(c,heart)}
   function hit(X,Y){let best=null;for(const c of chars.values()){const h=94*L.cs*depth(c);if(Math.abs(X-px(c))<28*L.cs+6&&Y<py(c)+20&&Y>py(c)-h&&(!best||c.fy>best.fy))best=c}return best}
@@ -1021,8 +1039,8 @@ const SC=(()=>{
     cam(k){camK=k},star(v){film.star=v},light(k){film.lit.add(k);const q=rooms.find(q=>q.k===k),X=L.ix+q.x*L.s,Y=L.gy+q.y*L.s;for(let i=0;i<7;i++)fx.push({x:X,y:Y,vx:rnd(-30,30),vy:rnd(-40,-8),t:0,l:rnd(.7,1.3),s:rnd(.6,1.1),c:"#ffe3a0"})},
     enter(k){if(chars.has(k))return;film.lit.add(k);const n=chars.size,c=add(k,false),i=P.findIndex(p=>p.k===k);c.hx=c.tx=.1+.8*i/6;c.hy=c.ty=i%2?.8:.4;c.fast=true},
     act(k,d){const c=chars.get(k);if(!c)return;if(c.st==="walk"&&c.age<2.5&&d!=="win"&&d!=="wave")return;if(d==="run"){c.st="walk";c.tx=c.fx<.5?.96:.04;c.ty=c.fy;c.fast=true;return}if(c.st==="walk"){c.st="idle"}c.t=3;if(d==="wave")c.wave=2.2;else if(d==="spin")c.spin=1;else{c.hop=d==="talk"?.5:1;if(d==="win"){burst(c,false,16);c.wave=2}}}};
-  return{...FM,layout,sync,beat,say,react,refresh,PHR,names:()=>P.filter(p=>{const c=chars.get(p.k);return c&&c.st!=="in"}).map(p=>short(p.n)),
-    leave:k=>{if(!db||!k)return;delete docs[k];my={};db.doc("tmi/here"+k).set({here:false,at:0}).catch(()=>{})},pos:k=>{const c=chars.get(k);return c?{x:px(c),y:py(c)}:null}}
+  return{...FM,layout,sync,beat,say,talk,react,refresh,PHR,names:()=>P.filter(p=>{const c=chars.get(p.k);return c&&c.st!=="in"}).map(p=>short(p.n)),
+    leave:k=>{if(!db||!k)return;const log=(docs[k]&&docs[k].log)||[];docs[k]={here:false,at:0,log};my={};db.doc("tmi/here"+k).set({here:false,at:0,log}).catch(()=>{})},pos:k=>{const c=chars.get(k);return c?{x:px(c),y:py(c)}:null}}
 })();
 /* ---------- 오르골 (고요한 밤, 1818) ---------- */
 const Music=(()=>{let ac=null,on=false,next=0,i=0,tm=0,out=null;const S="G3A1G2E6G3A1G2E6d4d2B6c4c2G6A4A2c3B1A2G3A1G2E6A4A2c3B1A2G3A1G2E6d4d2f3d1B2c6e6c2G2E2G3F1D2C6-6".match(/[A-Ga-g-]\d/g),N={C:60,D:62,E:64,F:65,G:67,A:69,B:71,c:72,d:74,e:76,f:77};
@@ -1031,6 +1049,18 @@ const Music=(()=>{let ac=null,on=false,next=0,i=0,tm=0,out=null;const S="G3A1G2E
   return{toggle(){if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.connect(ac.destination)}on=!on;if(on){ac.resume();next=Math.max(next,ac.currentTime+.1);out.gain.value=1;tm=setInterval(()=>{if(!document.hidden)run()},200);run()}else{clearInterval(tm);out.gain.value=0;ac.suspend()}return on}}})();
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&$("snd").classList.contains("on"))$("snd").click()});
 $("snd").onclick=()=>{const v=Music.toggle();$("snd").classList.toggle("on",v);$("snd").setAttribute("aria-label",v?"소리 끄기":"소리 켜기");$("snd").setAttribute("aria-pressed",v)};
+
+/* ---------- 마당 수다 ---------- */
+let talkSeen=local.get("talkSeen",0);
+const sayForm=id=>`<form class="sayf" id="${id}"><input maxlength="60" autocomplete="off" enterkeyhint="send" placeholder="하고 싶은 말을 적어 보세요" aria-label="하고 싶은 말"><button>말하기</button></form>`;
+function bindSay(id){const f=$(id);if(f)f.onsubmit=e=>{e.preventDefault();const i=f.querySelector("input"),v=i.value.trim();if(!v)return;if(!me){chooseMe();return}SC.say(v);i.value=""}}
+const hhmm=t=>{const d=new Date(t),h=d.getHours();return `${h<12?"오전":"오후"} ${h%12||12}:${String(d.getMinutes()).padStart(2,"0")}`};
+function renderTalk(){const el=$("clog");if(!el)return;const L=SC.talk(),end=el.scrollHeight-el.scrollTop-el.clientHeight<60;let day="";
+  el.innerHTML=L.length?L.map(m=>{const d=new Date(m.at),dd=`${d.getMonth()+1}월 ${d.getDate()}일`,h=dd!==day?`<p class="cday">${day=dd}</p>`:"";return `${h}<div class="cl${m.k===me?" my":""}">${m.k===me?"":av(BY[m.k],32)}<div>${m.k===me?"":`<small>${short(BY[m.k].n)}</small>`}<p>${esc(m.t)}</p></div><time>${hhmm(m.at)}</time></div>`}).join(""):`<p class="cday">아직 조용해요. 먼저 말을 걸어 보세요!</p>`;
+  if(end||!el.dataset.on){el.scrollTop=el.scrollHeight;el.dataset.on=1}if(L.length){talkSeen=L[L.length-1].at;local.set("talkSeen",talkSeen)}}
+function onTalk(){if($("clog")&&$("modal").classList.contains("on"))renderTalk();const n=SC.talk().filter(m=>m.at>talkSeen&&m.k!==me).length;for(const b of document.querySelectorAll("[data-talkn]")){b.textContent=n>9?"9+":n||"";b.hidden=!n}}
+function openTalk(){modal(`<h3>마당 수다</h3><div class="clog" id="clog"></div>${sayForm("cform")}<button class="btn ghost" data-close>닫기</button>`);bindSay("cform");renderTalk();onTalk()}
+$("talkBtn").onclick=openTalk;
 /* ---------- 추억 여행 ---------- */
 let FILMOPEN=false,FILM=null;
 async function getFilm(){if(FILM)return FILM;if(DEMO)return FILM=window.FILM_PREVIEW||null;
