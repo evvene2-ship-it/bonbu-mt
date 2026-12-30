@@ -204,9 +204,10 @@ body.locked .wrap,body.gated .wrap{display:none}
 .sayf input:focus{outline:2px solid #ffd27a;outline-offset:1px}.sayf button{flex:none;border:0;border-radius:14px;background:#ffcf7d;color:#46302a;font-weight:700;font-size:15px;padding:0 15px;cursor:pointer}
 .tlink{border:0;background:none;color:#ffe3ae;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 10px;cursor:pointer}
 [data-talkn]{display:inline-block;min-width:19px;border-radius:999px;background:#c2492a;color:#fff;font-size:11.5px;font-weight:700;line-height:19px;padding:0 5px;margin-left:5px;text-align:center;text-decoration:none}[data-talkn][hidden]{display:none}
-#talkBtn{position:absolute;left:10px;bottom:8px;min-height:44px;border:1px solid rgba(255,227,174,.5);border-radius:999px;background:rgba(24,32,74,.9);color:#ffe9c4;font-size:14px;font-weight:700;padding:0 15px;cursor:pointer;z-index:2}
-#talkBtn:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
-body.locked #talkBtn,body.gated #talkBtn,body.film #talkBtn{display:none}
+#stBtns{position:absolute;left:10px;bottom:8px;display:flex;gap:7px;z-index:2}
+#stBtns button{min-height:44px;border:1px solid rgba(255,227,174,.5);border-radius:999px;background:rgba(24,32,74,.9);color:#ffe9c4;font-size:14px;font-weight:700;padding:0 15px;cursor:pointer}
+#stBtns button:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+body.locked #stBtns,body.gated #stBtns,body.film #stBtns{display:none}
 .clog{height:min(46vh,360px);overflow:auto;text-align:left;margin:12px 0 0;padding:4px 2px;overscroll-behavior:contain}
 .mbox .clog p{margin:0;font-size:15.5px;color:#28325f}.mbox .clog .cday{text-align:center;font-size:12.5px;color:#56618a;margin:12px 0 8px}
 .cl{display:flex;align-items:flex-end;gap:7px;margin:0 0 9px}.cl .av{width:32px;height:32px;align-self:flex-start}.cl>div{max-width:72%}.cl small{display:block;font-size:12px;color:#4a557f;margin:0 0 2px 2px}
@@ -253,7 +254,7 @@ body.film #snd{top:calc(24px + env(safe-area-inset-top));right:62px;z-index:5;ba
   <canvas id="cv" role="img" aria-label="눈 내리는 밤, 여관 앞마당을 동물들이 돌아다니는 그림"></canvas>
   <div class="st-top"><p class="kick">빈 방 있습니까? 본부</p><h1>본부 레크레이션</h1></div>
   <button id="snd" aria-label="소리 켜기" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="m" d="M16 10l5 5M21 10l-5 5"/></svg></button>
-  <button id="talkBtn">수다<span data-talkn hidden></span></button>
+  <div id="stBtns"><button id="yardBtn">마당으로</button><button id="talkBtn">수다<span data-talkn hidden></span></button></div>
   <div id="cine"></div>
   <div id="sheet"><p id="stNote" role="status"></p><div id="gate"></div><div class="lock glass" id="lock"><div id="lockPicks"></div><div id="lockOwner"></div></div></div>
 </div><div id="flash"></div>
@@ -697,16 +698,18 @@ function renderLockPicks(){const el=$("lockPicks");if(!el)return;
   const p=BY[me];el.innerHTML=`<div class="meRow">${av(p)}<div><b>${short(p.n)}님, 반가워요!</b><small>${esc(p.nk)}</small></div><button id="rePick">바꾸기</button></div>
     <div class="phr">${SC.PHR.map(t=>`<button data-s="${t}">${t}</button>`).join("")}</div>${sayForm("lform")}<p class="hereN" id="hereN" role="status"></p><p class="tip">눈길을 누르면 내 캐릭터가 걸어가요</p><button class="tlink" id="ltalk2">지난 수다 보기<span data-talkn hidden></span></button>`;bindSay("lform");$("ltalk2").onclick=openTalk;onTalk();
   $("rePick").onclick=()=>{picking=true;renderLockPicks()};el.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>SC.say(b.dataset.s));renderHere()}
-function renderHere(){const el=$("hereN");if(!el)return;const n=SC.names();const t=n.length===P.length?"모두 모였어요! 곧 시작해요":`지금 ${n.length}명이 마당에 있어요 · 곧 시작해요`;if(el.textContent!==t)el.textContent=t}
-let shown=false;
+function renderHere(){const el=$("hereN");if(!el)return;const n=SC.names();const t=(n.length===P.length?"모두 모였어요!":`지금 ${n.length}명이 마당에 있어요`)+(OPEN?"":" 곧 시작해요");if(el.textContent!==t)el.textContent=t}
+let shown=false,yard=false;
+function goYard(v){yard=v;picking=false;document.body.classList.toggle("locked",!OPEN||yard);renderOwner();renderLockPicks();window.scrollTo(0,0);SC.layout();if(!yard)route()}
+$("yardBtn").onclick=()=>goYard(true);
 function applyLock(){const flash=shown&&OPEN&&document.body.classList.contains("locked");shown=true;
-  const go=()=>{document.body.classList.toggle("locked",!OPEN);renderOwner();renderLockPicks();SC.layout();if(OPEN){window.scrollTo(0,0);route();if(!me)chooseMe()}};
+  const go=()=>{if(!OPEN)yard=false;document.body.classList.toggle("locked",!OPEN||yard);renderOwner();renderLockPicks();SC.layout();if(OPEN){window.scrollTo(0,0);route();if(!me)chooseMe()}};
   if(flash){const f=$("flash");f.classList.remove("go");void f.offsetWidth;f.classList.add("go");setTimeout(go,600)}else go()}
 function renderOwner(){
   const el=$("lockOwner"),foot=$("ownerFoot"),wipe=`<button class="${OPEN?"btn ghost":"mini"}" id="wipeAll">모든 내용 지우기</button>`;
-  el.innerHTML=OPEN?"":isOwnerV?`<button class="btn" id="openAll">지금 모두에게 열기</button>${wipe} <button class="mini" id="admOut">관리자 나가기</button>`:`<button class="mini" id="admIn">관리자</button>`;
-  foot.innerHTML=!OPEN?"":isOwnerV?`<button class="btn ghost" id="closeAll">다시 잠그기</button>${wipe}<button class="mini" id="admOut">관리자 나가기</button>`:`<button class="mini" id="admIn">관리자</button>`;
-  if($("admIn"))$("admIn").onclick=adminLogin;if($("admOut"))$("admOut").onclick=adminOut;if($("wipeAll"))$("wipeAll").onclick=resetAll;
+  el.innerHTML=OPEN?(yard?`<button class="btn" id="goIn">안으로 들어가기</button>`:""):isOwnerV?`<button class="btn" id="openAll">지금 모두에게 열기</button>${wipe} <button class="mini" id="admOut">관리자 나가기</button>`:`<button class="mini" id="admIn">관리자</button>`;
+  foot.innerHTML=!OPEN||yard?"":isOwnerV?`<button class="btn ghost" id="closeAll">다시 잠그기</button>${wipe}<button class="mini" id="admOut">관리자 나가기</button>`:`<button class="mini" id="admIn">관리자</button>`;
+  if($("goIn"))$("goIn").onclick=()=>goYard(false);if($("admIn"))$("admIn").onclick=adminLogin;if($("admOut"))$("admOut").onclick=adminOut;if($("wipeAll"))$("wipeAll").onclick=resetAll;
   const o=$("openAll");if(o)o.onclick=()=>confirmBox("지금 열까요?","모든 사람의 화면이 바로 열려요","열기",()=>setOpen(true));
   const c=$("closeAll");if(c)c.onclick=()=>confirmBox("다시 잠글까요?","모든 사람의 화면이 첫 화면만 보이게 돼요","잠그기",()=>setOpen(false));
 }
@@ -1150,7 +1153,7 @@ function enter(){
     cheer("tmi",s);const g=JSON.stringify(s.docs.filter(d=>BY[d.id]).map(d=>[d.id,d.data()]));if(g===tsig)return;tsig=g;TMI={};s.docs.forEach(d=>{const v=d.data();if(v&&BY[v.who]&&Array.isArray(v.items))TMI[v.who]={items:v.items.filter(x=>typeof x==="string").slice(0,MAXT)}});
     const c=cur();if(c.g==="tmi"){if(c.m==="guess"){if(G.tmi.guessed===null)renderGuess("tmi")}else if(!dirty){draft=null;renderWrite()}}renderDone()});
   db.doc("config/open").onSnapshot(sn=>{const v=!!(sn.exists&&sn.data()&&sn.data().open===true);const ch=v!==OPEN;OPEN=v;if(ch||!v)applyLock()});
-  let fz=false;db.doc("config/film").onSnapshot(sn=>{const v=!!(sn.exists&&sn.data()&&sn.data().open===true),nw=v&&!FILMOPEN&&fz&&!isOwnerV&&OPEN;FILMOPEN=v;fz=true;if(!v&&!isOwnerV)FILM=null;if(cur().g==="film")renderFilm();if(nw&&!Cine.on){modal(`<h3>추억 여행이 열렸어요</h3><p>우리의 110일을 함께 볼까요?</p><button class="btn" data-close id="fgo">보러 가기</button>`);$("fgo").onclick=()=>{location.hash="#film"}}});
+  let fz=false;db.doc("config/film").onSnapshot(sn=>{const v=!!(sn.exists&&sn.data()&&sn.data().open===true),nw=v&&!FILMOPEN&&fz&&!isOwnerV&&OPEN;FILMOPEN=v;fz=true;if(!v&&!isOwnerV)FILM=null;if(cur().g==="film")renderFilm();if(nw&&!Cine.on){modal(`<h3>추억 여행이 열렸어요</h3><p>우리의 110일을 함께 볼까요?</p><button class="btn" data-close id="fgo">보러 가기</button>`);$("fgo").onclick=()=>{if(yard)goYard(false);location.hash="#film"}}});
   db.doc("liar/current").onSnapshot(sn=>{const v=sn.exists?sn.data():null;const prev=SL&&SL.round;
     SL=v&&BY[v.liar]&&Array.isArray(v.players)&&v.players.every(k=>BY[k])&&typeof v.word==="string"?{round:String(v.round),cat:String(v.cat||""),word:v.word,fakeWord:String(v.fakeWord||v.word),fool:!!v.fool,liar:v.liar,players:v.players,first:BY[v.first]?v.first:v.players[0],phase:["talk","end","idle"].includes(v.phase)?v.phase:"idle",endsAt:+v.endsAt||0,at:+v.at||0}:null;
     if(SL&&SL.round!==prev)slShow=false;if(cur().g==="liar")renderLiar()});
